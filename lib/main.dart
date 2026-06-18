@@ -1,16 +1,24 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 void main(List<String> args) {
   runApp(MainPage());
 }
 
+// 命名路由需要在 MaterialAPP中预先注册路由表，并设置路由首页 initialRoute
 class MainPage extends StatelessWidget {
   const MainPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(home: ListPage());
+    return MaterialApp(
+      initialRoute: "/list", // 初始路由首页
+      // 注册路由表
+      routes: {
+        "/list": (context) => ListPage(),
+        "/details": (context) => DetailPage(),
+      },
+      home: ListPage(),
+    );
   }
 }
 
@@ -26,7 +34,7 @@ class _ListPageState extends State<ListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("基础路由")),
+      appBar: AppBar(title: Text("命名路由")),
       body: ListView.builder(
         itemCount: 50,
         padding: EdgeInsets.all(10),
@@ -35,11 +43,16 @@ class _ListPageState extends State<ListPage> {
             onTap: () {
               print("点击了列表 ${index}");
               // 开始跳转到详情页
-              Navigator.push(
+              // Navigator.push(
+              //   context,
+              //   MaterialPageRoute(
+              //     builder: (context) => DetailPage(index: index + 1),
+              //   ),
+              // );
+              Navigator.pushNamed(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => DetailPage(index: index + 1),
-                ),
+                "/details",
+                arguments: {"index": index + 1}, // 传递参数
               );
             },
             child: Container(
@@ -62,8 +75,8 @@ class _ListPageState extends State<ListPage> {
 
 // 详情页
 class DetailPage extends StatefulWidget {
-  final int index;
-  const DetailPage({required this.index, super.key});
+  // final int index;
+  const DetailPage({super.key});
 
   @override
   State<DetailPage> createState() => _DetailPageState();
@@ -72,8 +85,12 @@ class DetailPage extends StatefulWidget {
 class _DetailPageState extends State<DetailPage> {
   @override
   Widget build(BuildContext context) {
+    // 接收 Args 参数
+    final args =
+        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+
     return Scaffold(
-      appBar: AppBar(title: Text("详情页: ${widget.index}")),
+      appBar: AppBar(title: Text("详情页: ${args["index"]}")), // 使用 args 参数
       body: Container(
         width: double.infinity,
         height: double.infinity,
