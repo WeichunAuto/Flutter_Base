@@ -12,119 +12,175 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> {
+  int _currentIndex = 0;
+  PageController _controller = PageController(); // 给 PageView 声明一个Controller
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      initialRoute: "/goodsList",
-      routes: {"/goodsList": (context) => GoodsList()}, // 登录页 和 购物车列表页 不在路由表里
-      // 所有如果没有匹配到路由列表，则会进入这个回调函数
-      onGenerateRoute: (settings) {
-        print(settings.name);
-        if (settings.name == "/cartList") {
-          int loginStatus = 1;
-          bool isLogin = loginStatus == 1 ? true : false;
+      home: Scaffold(
+        appBar: AppBar(title: Text("CustomScrollView 组件")),
+        // CustomScrollView 的子元素必须是 Sliver 家族。
+        body: CustomScrollView(
+          slivers: [
+            // 包裹普通的 Widget，相当于一个Container
+            SliverToBoxAdapter(
+              child: Stack(
+                children: [
+                  Container(
+                    color: Colors.blue,
+                    height: 260,
+                    child: PageView.builder(
+                      controller: _controller, // 绑定 controller
+                      itemCount: 10,
+                      itemBuilder: (context, index) {
+                        return Container(
+                          margin: EdgeInsets.symmetric(horizontal: 5),
+                          color: const Color.fromARGB(255, 154, 121, 2),
+                          alignment: Alignment.center,
+                          child: Text(
+                            "轮播图${index + 1}",
+                            style: TextStyle(color: Colors.white, fontSize: 30),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
 
-          // 如果已登录，则进入购物车列表页
-          if (isLogin) {
-            return MaterialPageRoute(builder: (context) => CartList());
+                  // 轮播点UI
+                  Positioned(
+                    bottom: 0,
+                    left: 0, // left:0, right:0 可以左右拉伸容器
+                    right: 0,
+                    child: Container(
+                      height: 60,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center, // 主轴居中
+                        spacing: 10, // 子元素（轮播点）之间的间距
+                        children: List.generate(10, (index) {
+                          return GestureDetector(
+                            onTap: () {
+                              // 使UI重新渲染，必须要放在 setState() 中去。
+                              setState(() {
+                                _currentIndex = index;
+                              });
 
-            // 如果未登录，则进入登录页
-          } else {
-            return MaterialPageRoute(builder: (context) => LoginPage());
-          }
-        }
-      },
+                              print("_currentIndex = ${_currentIndex}");
+                              // _controller.jumpToPage(index); // 使轮播图跳到指定图，不带动画效果
+                              _controller.animateToPage(
+                                // 使轮播图跳到指定图, 带动画效果
+                                index,
+                                duration: Duration(seconds: 1),
+                                curve: Curves.bounceOut,
+                              );
+                            },
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(5),
+                                color: _currentIndex == index
+                                    ? Colors.red
+                                    : Colors.white,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
-      // 如果既没有在路由列表中匹配到，也没有在 onGenerateRoute 处理，则进入这个回调函数。
-      // 通常用来处理 404 页面，通过 settings.name 也可以返回不同的 404 页面。
-      onUnknownRoute: (settings) =>
-          MaterialPageRoute(builder: (context) => NotFound()),
-    );
-  }
-}
+            // 吸顶组件和轮播图组件之间的间距
+            // SizedBox 必须用 SliverToBoxAdapter 包裹
+            SliverToBoxAdapter(child: SizedBox(height: 15)),
 
-// 商品列表页
-class GoodsList extends StatefulWidget {
-  const GoodsList({super.key});
+            SliverPersistentHeader(
+              // 需要是一个继承 SliverPersistentHeaderDelegate 的对象实例
+              delegate: _StickyCategory(),
+              pinned: true, // 粘性，表示需要滚动吸顶
+            ),
 
-  @override
-  State<GoodsList> createState() => _GoodsListState();
-}
+            // 吸顶组件和轮播图组件之间的间距
+            // SizedBox 必须用 SliverToBoxAdapter 包裹
+            SliverToBoxAdapter(child: SizedBox(height: 15)),
 
-class _GoodsListState extends State<GoodsList> {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("商品列表页")),
-      body: Center(
-        child: TextButton(
-          onPressed: () {
-            Navigator.pushNamed(context, "/cartList");
-            // Navigator.pushNamed(context, "/asdfba"); // 未知路由，进入404
-          },
-          child: Text("进入购物车列表页"),
+            // 相当于 ListView.separated()
+            SliverList.separated(
+              itemCount: 15,
+              itemBuilder: (context, index) {
+                return Container(
+                  width: double.infinity,
+                  height: 50,
+                  alignment: Alignment.centerLeft,
+                  color: Colors.blue,
+                  child: Text(
+                    "列表项 ${index + 1}",
+                    style: TextStyle(color: Colors.amberAccent),
+                  ),
+                );
+              },
+              separatorBuilder: (context, index) {
+                return Container(
+                  width: double.infinity,
+                  height: 15,
+                  color: Colors.amber,
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// 购物车列表页
-class CartList extends StatefulWidget {
-  const CartList({super.key});
-
+class _StickyCategory extends SliverPersistentHeaderDelegate {
+  // 吸顶的组件UI
   @override
-  State<CartList> createState() => _CartListState();
-}
-
-class _CartListState extends State<CartList> {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("购物车列表页")),
-      body: Center(
-        child: TextButton(
-          onPressed: () {
-            Navigator.pushNamed(context, "/goPay");
-          },
-          child: Text("去支付"),
-        ),
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    // TODO: implement build
+    return Container(
+      color: Colors.red,
+      // height: 80,
+      // margin: EdgeInsets.only(top: 10),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: 10, // 10个分类
+        itemBuilder: (context, index) {
+          return Container(
+            width: 100,
+            color: Colors.blue,
+            alignment: Alignment.center,
+            margin: EdgeInsets.symmetric(horizontal: 5),
+            padding: EdgeInsets.only(left: 5, right: 5),
+            child: Text(
+              "目录 ${index + 1}",
+              style: TextStyle(color: Colors.white),
+            ),
+          );
+        },
       ),
     );
   }
-}
-
-// 登录页
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
-}
-
-class _LoginPageState extends State<LoginPage> {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("登录页")),
-      body: Center(
-        child: TextButton(
-          onPressed: () {
-            Navigator.pushNamed(context, "/goLosin");
-          },
-          child: Text("去登录"),
-        ),
-      ),
-    );
-  }
-}
-
-// 404 页面
-class NotFound extends StatelessWidget {
-  const NotFound({super.key});
+  // TODO: implement maxExtent
+  double get maxExtent => 80; // 最大展开高度, 未吸顶时展开的高度
 
   @override
-  Widget build(BuildContext context) {
-    return Center(child: Text("这是404页面"));
+  // TODO: implement minExtent
+  double get minExtent => 60; // 最小折叠高度, 吸顶时的高度
+
+  @override
+  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
+    // TODO: implement shouldRebuild
+    return false; // 在吸顶的前后，UI是否需要重新构建？
   }
 }
